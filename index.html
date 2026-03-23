@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Low Latency Options Trading Execution Engine - IBKR Integration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header Styles */
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .latency-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        /* Status Cards */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .status-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .status-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .status-card h3 {
+            color: #555;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .status-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .badge-connected {
+            background: #27ae60;
+            color: white;
+        }
+
+        .badge-disconnected {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .badge-paused {
+            background: #f39c12;
+            color: white;
+        }
+
+        /* Controls Section */
+        .controls-section {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .controls-section h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-info {
+            background: #1abc9c;
+            color: white;
+        }
+
+        /* Signal Form */
+        .signal-form {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .leg-input {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        /* Tables */
+        .data-table {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .data-table h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #555;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Logs */
+        .logs-container {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            padding: 5px;
+            border-bottom: 1px solid #333;
+        }
+
+        .log-info { color: #4ec9b0; }
+        .log-error { color: #f48771; }
+        .log-warning { color: #ce9178; }
+
+        /* Emergency Alert */
+        .emergency-alert {
+            background: #e74c3c;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .status-value {
+                font-size: 24px;
+            }
+            .button-group {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0,0,0,.3);
+            border-radius: 50%;
+            border-top-color: #3498db;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🚀 Low Latency Options Trading Execution Engine</h1>
+            <p>Interactive Brokers API Integration | Sub-second Execution | Advanced Risk Management</p>
+            <div class="latency-badge">⚡ Target Latency: &lt; 1 second</div>
+        </div>
+
+        <!-- Emergency Alert -->
+        <div id="emergencyAlert" class="emergency-alert">
+            ⚠️ EMERGENCY MODE ACTIVATED - Trading is Paused
+        </div>
+
+        <!-- Status Grid -->
+        <div class="status-grid">
+            <div class="status-card">
+                <h3>Engine Status</h3>
+                <div class="status-value" id="engineStatus">Running</div>
+                <span class="status-badge badge-connected">Active</span>
+            </div>
+            <div class="status-card">
+                <h3>IBKR Connection</h3>
+                <div class="status-value" id="connectionStatus">Connected</div>
+                <span id="connectionBadge" class="status-badge badge-connected">Online</span>
+            </div>
+            <div class="status-card">
+                <h3>Active Orders</h3>
+                <div class="status-value" id="activeOrders">0</div>
+                <span>Pending Execution</span>
+            </div>
+            <div class="status-card">
+                <h3>Open Positions</h3>
+                <div class="status-value" id="openPositions">0</div>
+                <span>Total Positions</span>
+            </div>
+            <div class="status-card">
+                <h3>Daily P&L</h3>
+                <div class="status-value" id="dailyPnL">$0.00</div>
+                <span>Today's Performance</span>
+            </div>
+            <div class="status-card">
+                <h3>Avg Latency</h3>
+                <div class="status-value" id="avgLatency">0ms</div>
+                <span>Signal to Order</span>
+            </div>
+        </div>
+
+        <!-- Emergency Controls -->
+        <div class="controls-section">
+            <h2>🛡️ Emergency Controls</h2>
+            <div class="button-group">
+                <button class="btn btn-warning" onclick="pauseTrading()">⏸️ Pause Trading</button>
+                <button class="btn btn-success" onclick="resumeTrading()">▶️ Resume Trading</button>
+                <button class="btn btn-danger" onclick="cancelAllOrders()">❌ Cancel All Orders</button>
+                <button class="btn btn-danger" onclick="closeAllPositions()">🔒 Close All Positions</button>
+                <button class="btn btn-info" onclick="simulateDisconnect()">🔌 Simulate Disconnect</button>
+                <button class="btn btn-primary" onclick="reconnectIBKR()">🔄 Reconnect</button>
+            </div>
+        </div>
+
+        <!-- Signal Generator -->
+        <div class="signal-form">
+            <h2>📡 Send Trade Signal</h2>
+            <form id="tradeSignalForm">
+                <div class="form-group">
+                    <label>Symbol</label>
+                    <input type="text" id="symbol" value="AAPL" required>
+                </div>
+                <div class="form-group">
+                    <label>Order Type</label>
+                    <select id="orderType">
+                        <option value="market">Market Order</option>
+                        <option value="limit">Limit Order</option>
+                        <option value="stop">Stop Order</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Limit Price (for limit orders)</label>
+                    <input type="number" id="limitPrice" step="0.01" placeholder="Optional">
+                </div>
+                <div class="form-group">
+                    <label>Stop Price (for stop orders)</label>
+                    <input type="number" id="stopPrice" step="0.01" placeholder="Optional">
+                </div>
+                
+                <h3>Option Legs</h3>
+                <div id="legsContainer">
+                    <div class="leg-input">
+                        <div class="form-group">
+                            <label>Action</label>
+                            <select class="leg-action">
+                                <option value="BUY">BUY</option>
+                                <option value="SELL">SELL</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Quantity</label>
+                            <input type="number" class="leg-quantity" value="1" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Strike</label>
+                            <input type="number" class="leg-strike" step="0.5" value="180">
+                        </div>
+                        <div class="form-group">
+                            <label>Expiry</label>
+                            <input type="date" class="leg-expiry" value="2026-06-19">
+                        </div>
+                        <div class="form-group">
+                            <label>Option Type</label>
+                            <select class="leg-type">
+                                <option value="CALL">CALL</option>
+                                <option value="PUT">PUT</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="button" class="btn btn-info" onclick="addLeg()" style="margin-right: 10px;">+ Add Leg</button>
+                <button type="submit" class="btn btn-success">🚀 Execute Trade</button>
+            </form>
+        </div>
+
+        <!-- Open Positions -->
+        <div class="data-table">
+            <h2>📊 Open Positions</h2>
+            <table id="positionsTable">
+                <thead>
+                    <tr>
+                        <th>Signal ID</th>
+                        <th>Symbol</th>
+                        <th>Quantity</th>
+                        <th>Avg Price</th>
+                        <th>Current Price</th>
+                        <th>Unrealized P&L</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="positionsBody">
+                    <tr>
+                        <td colspan="7" style="text-align: center;">No open positions</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Active Orders -->
+        <div class="data-table">
+            <h2>🔄 Active Orders</h2>
+            <table id="ordersTable">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Signal ID</th>
+                        <th>Action</th>
+                        <th>Quantity</th>
+                        <th>Order Type</th>
+                        <th>Status</th>
+                        <th>Filled</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersBody">
+                    <tr>
+                        <td colspan="7" style="text-align: center;">No active orders</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- System Logs -->
+        <div class="data-table">
+            <h2>📝 System Logs</h2>
+            <div id="logsContainer" class="logs-container">
+                <div class="log-entry log-info">[System] Trading Engine Initialized</div>
+                <div class="log-entry log-info">[IBKR] Connected to Interactive Brokers API</div>
+                <div class="log-entry log-info">[Risk] Risk limits loaded: Max Position: 10, Max Daily Loss: $10,000</div>
+                <div class="log-entry log-info">[System] Ready to receive trade signals</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Trading Engine State
+        let engineState = {
+            running: true,
+            connected: true,
+            emergencyPaused: false,
+            activeOrders: [],
+            positions: [],
+            orderCounter: 1000,
+            dailyPnL: 0,
+            latencySamples: [],
+            logs: []
+        };
+
+        // Initialize
+        function init() {
+            loadSampleData();
+            setInterval(updateMarketData, 3000);
+            setInterval(updateLatencyMetrics, 5000);
+            addLog('System', 'Trading Engine fully initialized and ready', 'info');
+        }
+
+        // Load sample positions
+        function loadSampleData() {
+            engineState.positions = [
+                {
+                    id: 'POS001',
+                    signalId: 'SIG-001',
+                    symbol: 'AAPL',
+                    quantity: 2,
+                    avgPrice: 185.50,
+                    currentPrice: 187.30,
+                    pnl: (187.30 - 185.50) * 2 * 100
+                },
+                {
+                    id: 'POS002',
+                    signalId: 'SIG-002',
+                    symbol: 'SPY',
+                    quantity: -1,
+                    avgPrice: 450.00,
+                    currentPrice: 452.80,
+                    pnl: (450.00 - 452.80) * 1 * 100
+                }
+            ];
+            
+            engineState.activeOrders = [
+                {
+                    orderId: 1001,
+                    signalId: 'SIG-003',
+                    action: 'BUY',
+                    quantity: 1,
+                    orderType: 'LIMIT',
+                    status: 'Submitted',
+                    filled: 0
+                }
+            ];
+            
+            updateUI();
+        }
+
+        // Execute Trade Signal
+        function executeTrade(signal) {
+            const startTime = performance.now();
+            
+            // Check if trading is paused
+            if (engineState.emergencyPaused) {
+                addLog('Risk', 'Trade rejected: Trading is paused', 'error');
+                return { success: false, message: 'Trading is paused' };
+            }
+            
+            if (!engineState.connected) {
+                addLog('Risk', 'Trade rejected: Not connected to IBKR', 'error');
+                return { success: false, message: 'Not connected to broker' };
+            }
+            
+            // Validate signal
+            const validation = validateSignal(signal);
+            if (!validation.valid) {
+                addLog('Validator', `Signal validation failed: ${validation.error}`, 'error');
+                return { success: false, message: validation.error };
+            }
+            
+            // Risk checks
+            const riskCheck = performRiskCheck(signal);
+            if (!riskCheck.passed) {
+                addLog('Risk Manager', `Risk check failed: ${riskCheck.reason}`, 'warning');
+                return { success: false, message: riskCheck.reason };
+            }
+            
+            // Generate order ID
+            const orderId = ++engineState.orderCounter;
+            const signalId = 'SIG-' + Date.now();
+            
+            // Create order
+            const order = {
+                orderId: orderId,
+                signalId: signalId,
+                action: signal.legs[0].action,
+                quantity: signal.legs.reduce((sum, leg) => sum + leg.quantity, 0),
+                orderType: signal.orderType.toUpperCase(),
+                status: 'Submitted',
+                filled: 0,
+                legs: signal.legs,
+                timestamp: new Date()
+            };
+            
+            engineState.activeOrders.push(order);
+            
+            // Simulate order submission latency
+            const latency = Math.random() * 100 + 20; // 20-120ms
+            engineState.latencySamples.push(latency);
+            if (engineState.latencySamples.length > 100) engineState.latencySamples.shift();
+            
+            addLog('Execution', `Order ${orderId} submitted: ${order.action} ${order.quantity} ${signal.symbol} @ ${signal.orderType}`, 'info');
+            addLog('Latency', `Order submission latency: ${latency.toFixed(2)}ms`, 'info');
+            
+            // Simulate order fill (90% fill rate)
+            setTimeout(() => {
+                if (Math.random() > 0.1 && !engineState.emergencyPaused) {
+                    fillOrder(orderId, signal);
+                } else if (Math.random() <= 0.1) {
+                    rejectOrder(orderId, 'Market volatility');
+                }
+            }, 200);
+            
+            const endTime = performance.now();
+            const totalLatency = endTime - startTime;
+            
+            updateUI();
+            
+            return { 
+                success: true, 
+                orderId: orderId, 
+                signalId: signalId,
+                latency: totalLatency
+            };
+        }
+        
+        // Fill order
+        function fillOrder(orderId, signal) {
+            const order = engineState.activeOrders.find(o => o.orderId === orderId);
+            if (!order) return;
+            
+            order.status = 'Filled';
+            order.filled = order.quantity;
+            
+            // Create position
+            const fillPrice = signal.orderType === 'market' ? 
+                getCurrentPrice(signal.symbol) : 
+                (signal.limitPrice || getCurrentPrice(signal.symbol));
+            
+            for (const leg of signal.legs) {
+                const position = {
+                    id: 'POS-' + Date.now(),
+                    signalId: order.signalId,
+                    symbol: signal.symbol,
+                    quantity: leg.action === 'BUY' ? leg.quantity : -leg.quantity,
+                    avgPrice: fillPrice,
+                    currentPrice: fillPrice,
+                    pnl: 0,
+                    leg: leg
+                };
+                engineState.positions.push(position);
+            }
+            
+            // Remove from active orders
+            const orderIndex = engineState.activeOrders.findIndex(o => o.orderId === orderId);
+            if (orderIndex !== -1) engineState.activeOrders.splice(orderIndex, 1);
+            
+            addLog('Execution', `Order ${orderId} filled at $${fillPrice}`, 'success');
+            
+            // Setup risk management
+            if (signal.risk) {
+                setupRiskManagement(order.signalId, signal.risk);
+            }
+            
+            updateUI();
+        }
+        
+        // Reject order
+        function rejectOrder(orderId, reason) {
+            const order = engineState.activeOrders.find(o => o.orderId === orderId);
+            if (!order) return;
+            
+            order.status = 'Rejected';
+            addLog('Execution', `Order ${orderId} rejected: ${reason}`, 'error');
+            
+            // Remove after 5 seconds
+            setTimeout(() => {
+                const index = engineState.activeOrders.findIndex(o => o.orderId === orderId);
+                if (index !== -1) engineState.activeOrders.splice(index, 1);
+                updateUI();
+            }, 5000);
+            
+            updateUI();
+        }
+        
+        // Validate signal
+        function validateSignal(signal) {
+            if (!signal.symbol) return { valid: false, error: 'Symbol required' };
+            if (!signal.legs || signal.legs.length === 0) return { valid: false, error: 'At least one leg required' };
+            if (!signal.orderType) return { valid: false, error: 'Order type required' };
+            
+            for (const leg of signal.legs) {
+                if (!leg.quantity || leg.quantity <= 0) return { valid: false, error: 'Invalid quantity' };
+                if (!leg.strike || leg.strike <= 0) return { valid: false, error: 'Invalid strike' };
+                if (!leg.expiry) return { valid: false, error: 'Expiry required' };
+            }
+            
+            return { valid: true };
+        }
+        
+        // Risk check
+        function performRiskCheck(signal) {
+            // Check position size limit
+            const totalPositions = engineState.positions.length;
+            if (totalPositions >= 10) {
+                return { passed: false, reason: 'Max position count reached (10)' };
+            }
+            
+            // Check daily loss limit
+            if (engineState.dailyPnL <= -10000) {
+                return { passed: false, reason: 'Daily loss limit exceeded' };
+            }
+            
+            return { passed: true };
+        }
+        
+        // Setup risk management (stop loss, take profit)
+        function setupRiskManagement(signalId, riskParams) {
+            if (riskParams.stop_loss) {
+                addLog('Risk', `Stop loss set at $${riskParams.stop_loss} for ${signalId}`, 'info');
+                // Simulate stop loss monitoring
+                setTimeout(() => {
+                    const position = engineState.positions.find(p => p.signalId === signalId);
+                    if (position && position.currentPrice <= riskParams.stop_loss) {
+                        addLog('Risk', `Stop loss triggered for ${signalId}`, 'warning');
+                        closePosition(signalId);
+                    }
+                }, 10000);
+            }
+            
+            if (riskParams.take_profit) {
+                addLog('Risk', `Take profit set at $${riskParams.take_profit} for ${signalId}`, 'info');
+                setTimeout(() => {
+                    const position = engineState.positions.find(p => p.signalId === signalId);
+                    if (position && position.currentPrice >= riskParams.take_profit) {
+                        addLog('Risk', `Take profit triggered for ${signalId}`, 'success');
+                        closePosition(signalId);
+                    }
+                }, 15000);
+            }
+        }
+        
+        // Close position
+        function closePosition(signalId) {
+            const index = engineState.positions.findIndex(p => p.signalId === signalId);
+            if (index !== -1) {
+                const position = engineState.positions[index];
+                const pnl = position.pnl;
+                engineState.dailyPnL += pnl;
+                engineState.positions.splice(index, 1);
+                addLog('Execution', `Position ${signalId} closed with P&L: $${pnl.toFixed(2)}`, 'info');
+                updateUI();
+            }
+        }
+        
+        // Cancel all orders
+        function cancelAllOrders() {
+            addLog('Emergency', 'Cancelling all active orders', 'warning');
+            engineState.activeOrders = [];
+            updateUI();
+        }
+        
+        // Close all positions
+        function closeAllPositions() {
+            addLog('Emergency', 'Closing all positions', 'warning');
+            let totalPnL = 0;
+            for (const position of engineState.positions) {
+                totalPnL += position.pnl;
+            }
+            engineState.dailyPnL += totalPnL;
+            engineState.positions = [];
+            updateUI();
+        }
+        
+        // Pause trading
+        function pauseTrading() {
+            engineState.emergencyPaused = true;
+            document.getElementById('emergencyAlert').style.display = 'block';
+            addLog('Emergency', 'TRADING PAUSED - Emergency mode activated', 'warning');
+            updateUI();
+        }
+        
+        // Resume trading
+        function resumeTrading() {
+            engineState.emergencyPaused = false;
+            document.getElementById('emergencyAlert').style.display = 'none';
+            addLog('Emergency', 'Trading resumed - Emergency mode deactivated', 'success');
+            updateUI();
+        }
+        
+        // Simulate disconnect
+        function simulateDisconnect() {
+            engineState.connected = false;
+            addLog('IBKR', 'Connection lost - Simulating network disconnect', 'error');
+            updateUI();
+        }
+        
+        // Reconnect
+        function reconnectIBKR() {
+            addLog('IBKR', 'Attempting to reconnect...', 'info');
+            setTimeout(() => {
+                engineState.connected = true;
+                addLog('IBKR', 'Successfully reconnected to Interactive Brokers', 'success');
+                updateUI();
+            }, 2000);
+        }
+        
+        // Get current price (simulated)
+        function getCurrentPrice(symbol) {
+            const prices = {
+                'AAPL': 187.30 + (Math.random() - 0.5) * 2,
+                'SPY': 452.80 + (Math.random() - 0.5) * 3,
+                'TSLA': 245.60 + (Math.random() - 0.5) * 5,
+                'QQQ': 385.20 + (Math.random() - 0.5) * 2
+            };
+            return prices[symbol] || 100 + Math.random() * 50;
+        }
+        
+        // Update market data
+        function updateMarketData() {
+            for (const position of engineState.positions) {
+                const newPrice = getCurrentPrice(position.symbol);
+                position.currentPrice = newPrice;
+                position.pnl = (position.currentPrice - position.avgPrice) * position.quantity * 100;
+            }
+            updateUI();
+        }
+        
+        // Update latency metrics
+        function updateLatencyMetrics() {
+            const avgLatency = engineState.latencySamples.length > 0 ?
+                engineState.latencySamples.reduce((a, b) => a + b, 0) / engineState.latencySamples.length : 0;
+            document.getElementById('avgLatency').innerHTML = `${avgLatency.toFixed(2)}ms`;
+        }
+        
+        // Update UI
+        function updateUI() {
+            // Update status values
+            document.getElementById('engineStatus').innerHTML = engineState.emergencyPaused ? 'Paused' : 'Running';
+            document.getElementById('activeOrders').innerHTML = engineState.activeOrders.length;
+            document.getElementById('openPositions').innerHTML = engineState.positions.length;
+            document.getElementById('dailyPnL').innerHTML = `$${engineState.dailyPnL.toFixed(2)}`;
+            
+            const connectionStatus = engineState.connected ? 'Connected' : 'Disconnected';
+            document.getElementById('connectionStatus').innerHTML = connectionStatus;
+            const badge = document.getElementById('connectionBadge');
+            badge.className = `status-badge ${engineState.connected ? 'badge-connected' : 'badge-disconnected'}`;
+            badge.innerHTML = engineState.connected ? 'Online' : 'Offline';
+            
+            // Update positions table
+            const positionsBody = document.getElementById('positionsBody');
+            if (engineState.positions.length === 0) {
+                positionsBody.innerHTML = '<tr><td colspan="7" style="text-align: center;">No open positions</td></tr>';
+            } else {
+                positionsBody.innerHTML = engineState.positions.map(pos => `
+                    <tr>
+                        <td>${pos.signalId}</td>
+                        <td>${pos.symbol}</td>
+                        <td style="color: ${pos.quantity > 0 ? 'green' : 'red'}">${pos.quantity}</td>
+                        <td>$${pos.avgPrice.toFixed(2)}</td>
+                        <td>$${pos.currentPrice.toFixed(2)}</td>
+                        <td style="color: ${pos.pnl >= 0 ? 'green' : 'red'}">$${pos.pnl.toFixed(2)}</td>
+                        <td><button class="btn btn-danger" style="padding: 5px 10px;" onclick="closePosition('${pos.signalId}')">Close</button></td>
+                    </tr>
+                `).join('');
+            }
+            
+            // Update orders table
+            const ordersBody = document.getElementById('ordersBody');
+            if (engineState.activeOrders.length === 0) {
+                ordersBody.innerHTML = '<tr><td colspan="7" style="text-align: center;">No active orders</td></tr>';
+            } else {
+                ordersBody.innerHTML = engineState.activeOrders.map(order => `
+                    <tr>
+                        <td>${order.orderId}</td>
+                        <td>${order.signalId}</td>
+                        <td>${order.action}</td>
+                        <td>${order.quantity}</td>
+                        <td>${order.orderType}</td>
+                        <td>${order.status}</td>
+                        <td>${order.filled}/${order.quantity}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+        
+        // Add log
+        function addLog(component, message, level = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] [${component}] ${message}`;
+            engineState.logs.unshift(logEntry);
+            
+            const logsContainer = document.getElementById('logsContainer');
+            const logDiv = document.createElement('div');
+            logDiv.className = `log-entry log-${level}`;
+            logDiv.innerHTML = logEntry;
+            logsContainer.insertBefore(logDiv, logsContainer.firstChild);
+            
+            // Limit logs
+            while (logsContainer.children.length > 100) {
+                logsContainer.removeChild(logsContainer.lastChild);
+            }
+        }
+        
+        // Add leg to form
+        function addLeg() {
+            const container = document.getElementById('legsContainer');
+            const legDiv = document.createElement('div');
+            legDiv.className = 'leg-input';
+            legDiv.innerHTML = `
+                <div class="form-group">
+                    <label>Action</label>
+                    <select class="leg-action">
+                        <option value="BUY">BUY</option>
+                        <option value="SELL">SELL</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <input type="number" class="leg-quantity" value="1" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Strike</label>
+                    <input type="number" class="leg-strike" step="0.5" value="180">
+                </div>
+                <div class="form-group">
+                    <label>Expiry</label>
+                    <input type="date" class="leg-expiry" value="2026-06-19">
+                </div>
+                <div class="form-group">
+                    <label>Option Type</label>
+                    <select class="leg-type">
+                        <option value="CALL">CALL</option>
+                        <option value="PUT">PUT</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-danger" style="margin-top: 10px;" onclick="this.parentElement.remove()">Remove Leg</button>
+            `;
+            container.appendChild(legDiv);
+        }
+        
+        // Form submission handler
+        document.getElementById('tradeSignalForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const legs = [];
+            const legElements = document.querySelectorAll('.leg-input');
+            
+            legElements.forEach(legElem => {
+                legs.push({
+                    action: legElem.querySelector('.leg-action').value,
+                    quantity: parseInt(legElem.querySelector('.leg-quantity').value),
+                    strike: parseFloat(legElem.querySelector('.leg-strike').value),
+                    expiry: legElem.querySelector('.leg-expiry').value,
+                    option_type: legElem.querySelector('.leg-type').value
+                });
+            });
+            
+            const signal = {
+                symbol: document.getElementById('symbol').value,
+                type: 'options',
+                order_type: document.getElementById('orderType').value,
+                legs: legs,
+                limit_price: parseFloat(document.getElementById('limitPrice').value) || null,
+                stop_price: parseFloat(document.getElementById('stopPrice').value) || null,
+                risk: {
+                    stop_loss: 100,
+                    take_profit: 200
+                }
+            };
+            
+            const result = executeTrade(signal);
+            
+            if (result.success) {
+                addLog('Signal', `Trade executed: ${signal.symbol} - Order ID: ${result.orderId}`, 'success');
+                document.getElementById('tradeSignalForm').reset();
+            } else {
+                addLog('Signal', `Trade rejected: ${result.message}`, 'error');
+            }
+        });
+        
+        // Start the engine
+        init();
+        
+        // Export functions for global access
+        window.pauseTrading = pauseTrading;
+        window.resumeTrading = resumeTrading;
+        window.cancelAllOrders = cancelAllOrders;
+        window.closeAllPositions = closeAllPositions;
+        window.simulateDisconnect = simulateDisconnect;
+        window.reconnectIBKR = reconnectIBKR;
+        window.addLeg = addLeg;
+        window.closePosition = closePosition;
+    </script>
+</body>
+</html>
